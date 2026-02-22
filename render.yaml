@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: spam-email-detection
+    env: python
+    buildCommand: pip install -r requirements.txt && python -c "import nltk; nltk.download('stopwords')"
+    startCommand: gunicorn app:app
+    plan: free
