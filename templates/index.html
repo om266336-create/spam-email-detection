@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpamShield AI – Email Threat Detector</title>
+    <meta name="description" content="AI-powered spam and phishing email detector using Machine Learning and NLP.">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="dark-theme">
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark glass-nav">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/"><i class="fa-solid fa-shield-halved text-primary"></i> SpamShield
+                AI</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="container mt-5">
+        <div class="row align-items-center mb-5 gx-5">
+            <div class="col-lg-6 text-center text-lg-start mb-5 mb-lg-0">
+                <span class="badge-pill-custom mb-3"><i class="fa-solid fa-bolt text-warning"></i> Powered by Naive
+                    Bayes + NLP</span>
+                <h1 class="display-4 fw-bold gradient-text mb-3">Detect Spam, Phishing & Email Threats</h1>
+                <p class="lead text-light-50 mb-4">Paste any email text and our AI will classify it, identify suspicious
+                    URLs, extract phishing signals, and categorize the threat type — all in real-time.</p>
+                <a href="#analyzer" class="btn btn-primary btn-lg rounded-pill px-5 shadow-glow">
+                    <i class="fa-solid fa-magnifying-glass me-2"></i>Analyze Email
+                </a>
+            </div>
+            <div class="col-lg-6">
+                <div class="row g-3">
+                    <!-- Stats -->
+                    <div class="col-6">
+                        <div class="glass-card p-4 text-center stat-mini">
+                            <div class="stat-icon text-success mb-2"><i class="fa-solid fa-circle-check fa-2x"></i>
+                            </div>
+                            <h4 class="fw-bold mb-0">98.1%</h4>
+                            <small class="text-light-50">Accuracy</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="glass-card p-4 text-center stat-mini">
+                            <div class="stat-icon text-primary mb-2"><i class="fa-solid fa-layer-group fa-2x"></i></div>
+                            <h4 class="fw-bold mb-0">5</h4>
+                            <small class="text-light-50">Threat Categories</small>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="glass-card p-4">
+                            <h6 class="mb-3 text-light-50"><i class="fa-solid fa-chart-pie text-warning me-2"></i>Live
+                                Spam vs Ham Ratio</h6>
+                            <div id="chartWrapper" style="position:relative; height:180px;">
+                                <canvas id="ratioChart"></canvas>
+                                <p id="chartEmpty" class="text-center text-light-50 mt-4 d-none"><i
+                                        class="fa-solid fa-inbox fa-2x mb-2"></i><br>No analysis yet. Start scanning!
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analyzer Card -->
+        <div id="analyzer" class="row justify-content-center pt-4 pb-5">
+            <div class="col-lg-11">
+                <div class="glass-container p-5">
+                    <h3 class="text-center mb-4 fw-bold"><i
+                            class="fa-solid fa-envelope-open-text text-primary me-2"></i>Email Threat Analyzer</h3>
+                    <form id="spamForm">
+                        <div class="form-floating mb-4">
+                            <textarea class="form-control custom-textarea glass-input" id="emailText"
+                                placeholder="Paste email content here..." style="height: 200px;" required></textarea>
+                            <label for="emailText" class="text-light-50">Paste email content here...</label>
+                        </div>
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 shadow-glow"
+                                id="analyzeBtn">
+                                <span class="btn-text"><i class="fa-solid fa-shield-virus me-2"></i>Scan for
+                                    Threats</span>
+                                <div class="spinner-border spinner-border-sm ms-2 d-none" id="loadingSpinner"
+                                    role="status"></div>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Results Section -->
+                    <div id="resultSection" class="mt-5 d-none slide-up">
+                        <hr class="border-secondary mb-5">
+
+                        <!-- Verdict Row -->
+                        <div class="row g-4 mb-4">
+                            <!-- Verdict Card -->
+                            <div class="col-md-4">
+                                <div id="resultCard"
+                                    class="glass-card result-box p-4 h-100 text-center d-flex flex-column justify-content-center align-items-center">
+                                    <div id="resultIcon" class="display-1 mb-3"></div>
+                                    <h3 id="resultTitle" class="fw-bold mb-1"></h3>
+                                    <span id="resultCategory" class="badge fs-6 mt-2"></span>
+                                    <p id="resultProb" class="mt-3 text-muted mb-0"></p>
+                                </div>
+                            </div>
+                            <!-- Spam Word Highlight -->
+                            <div class="col-md-8">
+                                <div class="glass-card p-4 h-100">
+                                    <h6 class="mb-3"><i class="fa-solid fa-highlighter text-warning me-2"></i>Spam Word
+                                        Analysis</h6>
+                                    <div id="highlightedText" class="p-3 bg-dark-purple rounded border border-secondary"
+                                        style="min-height:100px; max-height:220px; overflow-y:auto;font-size:0.95rem;">
+                                    </div>
+                                    <small class="text-muted mt-2 d-block"><i
+                                            class="fa-solid fa-circle-info text-warning me-1"></i>Words highlighted in
+                                        red heavily influenced the classification.</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- URL Analysis Row -->
+                        <div id="urlSection" class="row g-4 d-none">
+                            <div class="col-12">
+                                <div class="glass-card p-4">
+                                    <h6 class="mb-3"><i class="fa-solid fa-link text-info me-2"></i>URL / Link Analysis
+                                    </h6>
+                                    <div id="urlResults"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Legend -->
+        <div class="row justify-content-center mb-5">
+            <div class="col-lg-11">
+                <div class="glass-card p-4">
+                    <h6 class="mb-4 text-center text-light-50 text-uppercase letter-space"><i
+                            class="fa-solid fa-tag me-2"></i>Threat Categories Detected By This System</h6>
+                    <div class="row g-3 text-center">
+                        <div class="col-6 col-md">
+                            <div class="category-pill bg-danger-soft">
+                                <i class="fa-solid fa-money-bill-wave text-danger mb-1 d-block fa-lg"></i>
+                                <small>Financial Fraud</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md">
+                            <div class="category-pill bg-warning-soft">
+                                <i class="fa-solid fa-ticket text-warning mb-1 d-block fa-lg"></i>
+                                <small>Lottery Scam</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md">
+                            <div class="category-pill bg-info-soft">
+                                <i class="fa-solid fa-pills text-info mb-1 d-block fa-lg"></i>
+                                <small>Pharmacy Spam</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md">
+                            <div class="category-pill bg-primary-soft">
+                                <i class="fa-solid fa-tag text-primary mb-1 d-block fa-lg"></i>
+                                <small>Promotion</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md">
+                            <div class="category-pill bg-purple-soft">
+                                <i class="fa-solid fa-fish-fins text-purple mb-1 d-block fa-lg"></i>
+                                <small>Phishing</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize ratio chart — starts empty, updates live after each scan
+        const SPAM_COUNT = 0;
+        const HAM_COUNT = 0;
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
