@@ -112,15 +112,23 @@ def classify_category(text):
     best = max(scores, key=scores.get)
     return best if scores[best] > 0 else 'General Spam'
 
+# ─── Malicious Attachments / Threat Keywords ────────────────────────────────
+
+def has_malicious_indicators(text):
+    text_lower = text.lower()
+    # Check for direct high-risk keywords
+    high_risk_keywords = ['.exe', 'suspicious pdf', '.zip']
+    return any(keyword in text_lower for keyword in high_risk_keywords)
+
 # ─── Threat Level ─────────────────────────────────────────────────────────────
 
-def get_threat_level(prediction, spam_prob, url_results, category):
+def get_threat_level(prediction, spam_prob, url_results, category, text):
     """Compute final threat: Safe / Spam / Phishing."""
     has_suspicious_urls = any(u['suspicious'] for u in url_results)
+    if has_malicious_indicators(text) or has_suspicious_urls or category == 'Phishing' or spam_prob >= 95:
+        return 'Phishing'
     if prediction == 0:
         return 'Safe'
-    if has_suspicious_urls or category == 'Phishing' or spam_prob >= 95:
-        return 'Phishing'
     return 'Spam'
 
 # ─── Routes ──────────────────────────────────────────────────────────────────
@@ -148,9 +156,11 @@ def predict():
     spam_words = extract_spam_words(message) if prediction == 1 else []
     url_results = analyze_urls(message)
     category = classify_category(message) if prediction == 1 else 'N/A'
-    threat = get_threat_level(prediction, spam_prob, url_results, category)
+    threat = get_threat_level(prediction, spam_prob, url_results, category, message)
 
-    label = 'Safe' if prediction == 0 else threat  # Spam or Phishing
+    label = threat  # Guaranteed to be Safe, Spam, or Phishing based on threat evaluator
+    if label == 'Phishing' and category == 'N/A':
+        category = 'Phishing'
 
     record = {
         'message': message[:120] + '...' if len(message) > 120 else message,
