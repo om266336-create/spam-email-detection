@@ -7,7 +7,12 @@ import json
 import nltk
 from nltk.corpus import stopwords
 
+import database
+
 app = Flask(__name__)
+
+# Initialize database
+database.init_db()
 
 # Load model and vectorizer
 model = joblib.load('models/naive_bayes_model.pkl')
@@ -17,6 +22,31 @@ nltk.download('stopwords', quiet=True)
 stop_words = set(stopwords.words('english'))
 
 HISTORY_FILE = 'email_history.json'
+
+def migrate_data():
+    if os.path.exists(HISTORY_FILE):
+        try:
+            with open(HISTORY_FILE, 'r') as f:
+                history = json.load(f)
+            
+            # Check if database is empty or needs data
+            spam_count, ham_count, total = database.get_counts()
+            if total == 0:
+                print(f"Migrating {len(history)} records from {HISTORY_FILE} to SQLite.")
+                for record in history:
+                    database.save_record(
+                        record.get('message', ''),
+                        record.get('label', ''),
+                        record.get('category', 'N/A'),
+                        record.get('probability', 0.0)
+                    )
+                # Keep JSON as backup for now? Or rename it?
+                # os.rename(HISTORY_FILE, HISTORY_FILE + '.bak')
+        except Exception as e:
+            print(f"Migration error: {e}")
+
+# Call migration once on startup
+migrate_data()
 
 # ─── Shortened URL Providers ────────────────────────────────────────────────
 SHORTENERS = {
@@ -37,16 +67,15 @@ CATEGORIES = {
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
 def load_history():
-    if os.path.exists(HISTORY_FILE):
-        with open(HISTORY_FILE, 'r') as f:
-            return json.load(f)
-    return []
+    return database.get_history()
 
 def save_history(record):
-    history = load_history()
-    history.append(record)
-    with open(HISTORY_FILE, 'w') as f:
-        json.dump(history[-200:], f, indent=4)  # keep last 200
+    database.save_record(
+        record.get('message', ''),
+        record.get('label', ''),
+        record.get('category', 'N/A'),
+        record.get('probability', 0.0)
+    )
 
 def preprocess_text(text):
     text = text.lower()
@@ -135,10 +164,8 @@ def get_threat_level(prediction, spam_prob, url_results, category, text):
 
 @app.route('/')
 def home():
-    history = load_history()
-    spam_count = sum(1 for r in history if r['label'] != 'Safe')
-    ham_count = len(history) - spam_count
-    return render_template('index.html', spam_count=spam_count, ham_count=ham_count, total=len(history))
+    spam_count, ham_count, total = database.get_counts()
+    return render_template('index.html', spam_count=spam_count, ham_count=ham_count, total=total)
 
 @app.route('/predict', methods=['POST'])
 def predict():
